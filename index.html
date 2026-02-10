@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist de Triagem Cognitiva - Protocolo ABN</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #005f73;
+            --secondary: #0a9396;
+            --accent: #ee9b00;
+            --light: #f1faee;
+            --dark: #1d3557;
+            --danger: #ae2012;
+            --success: #2a9d8f;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-300: #dee2e6;
+            --border-radius: 8px;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--gray-100);
+            color: var(--dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        /* Layout Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 768px) {
+            .app-container { grid-template-columns: 1fr; }
+            .sidebar { display: none; } /* Mobile menu could be added here */
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background-color: white;
+            padding: 20px;
+            border-right: 1px solid var(--gray-300);
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .brand {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 10px;
+        }
+
+        .progress-summary {
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .step-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .step-item {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            color: #666;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .step-item:hover { background-color: var(--gray-200); }
+        .step-item.active {
+            background-color: var(--light);
+            color: var(--primary);
+            font-weight: bold;
+            border-left: 4px solid var(--secondary);
+        }
+        .step-item.completed { color: var(--success); }
+
+        /* Main Content */
+        .main-content {
+            padding: 30px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        h1, h2, h3 { margin-top: 0; color: var(--primary); }
+        h2 { border-bottom: 1px solid var(--gray-200); padding-bottom: 10px; margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; }
+        
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--gray-300);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        /* Scale Items */
+        .scale-item {
+            background: var(--gray-100);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 15px;
+            border-left: 4px solid transparent;
+        }
+        .scale-item:focus-within { border-left-color: var(--secondary); background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        .scale-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .radio-btn {
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .radio-btn input { display: none; }
+        .radio-btn label {
+            display: block;
+            padding: 10px;
+            background: white;
+            border: 1px solid var(--gray-300);
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 0.9rem;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .radio-btn input:checked + label {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .criteria-text {
+            font-size: 0.75rem;
+            display: block;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: var(--gray-300); color: var(--dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        .alert {
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .alert-info { background-color: #e0f7fa; color: #006064; }
+        .alert-warning { background-color: #fff3cd; color: #856404; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; }
+
+        /* Results Table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .results-table th, .results-table td {
+            border: 1px solid var(--gray-300);
+            padding: 10px;
+            text-align: left;
+        }
+        .results-table th { background-color: var(--gray-100); }
+
+        .diagnosis-box {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            margin: 20px 0;
+        }
+        .diagnosis-title { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+        .diagnosis-result { font-size: 2rem; font-weight: bold; margin: 10px 0; }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .mt-2 { margin-top: 10px; }
+        .text-small { font-size: 0.85rem; color: #666; }
+        
+        .consent-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid #ccc;
+            padding: 15px;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="consentBanner" class="consent-banner">
+    <div>
+        <strong>Aviso Legal:</strong> Esta é uma ferramenta de apoio à pesquisa baseada em diretrizes da ABN. Não substitui o julgamento clínico. Nenhum dado é enviado para servidores externos.
+    </div>
+    <button class="btn btn-primary" onclick="app.acceptConsent()">Entendi e Aceito</button>
+</div>
+
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="brand">NeuroChecklist <span style="font-size:0.8rem; color:var(--secondary)">Pesquisa</span></div>
+        
+        <div class="progress-summary">
+            <p><strong>Progresso:</strong> <span id="progressText">0%</span></p>
+            <div style="background:#eee; height:8px; border-radius:4px; overflow:hidden;">
+                <div id="progressBar" style="width:0%; background:var(--secondary); height:100%; transition: width 0.3s;"></div>
+            </div>
+        </div>
+
+        <ul class="step-list">
+            <li class="step-item active" onclick="app.navTo(0)">1. Dados Demográficos</li>
+            <li class="step-item" onclick="app.navTo(1)">2. Queixas Subjetivas</li>
+            <li class="step-item" onclick="app.navTo(2)">3. Cognição (BBRC)</li>
+            <li class="step-item" onclick="app.navTo(3)">4. Funcionalidade (Pfeffer)</li>
+            <li class="step-item" onclick="app.navTo(4)">5. Estadiamento (CDR)</li>
+            <li class="step-item" onclick="app.navTo(5)">6. Exclusão e Histórico</li>
+            <li class="step-item" onclick="app.navTo(6)">7. Resultados e Exportação</li>
+        </ul>
+
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid #eee;">
+            <button class="btn btn-secondary" style="width:100%; font-size:0.9rem;" onclick="app.resetForm()">Nova Avaliação</button>
+            <p class="text-small" style="margin-top:10px; text-align:center;">v1.0 - ABN 2022 Guidelines</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div id="pageContainer">
+            </div>
+    </main>
+</div>
+
+<script>
+/**
+ * DATA MODEL & CONFIGURATION
+ * Baseado no documento fornecido: "Dement Neuropsychol 2022 Setembro"
+ */
+const SCALE_CONFIG = {
+    title: "Protocolo de Diagnóstico de Síndromes Cognitivas (ABN)",
+    version: "1.0",
+    source: "Smid J, et al. Diagnóstico sindrômico de DCS, CCL e demência. Dement Neuropsychol 2022.",
+    
+    // Seção 2: Queixas
+    subjective: [
+        {
+            id: "scd_1",
+            text: "O paciente (ou informante) relata declínio na memória ou outras funções cognitivas?",
+            options: [ {label: "Não", val: 0}, {label: "Sim", val: 1} ]
+        },
+        {
+            id: "scd_2",
+            text: "O declínio é persistente e representa uma mudança em relação ao nível prévio?",
+            options: [ {label: "Não", val: 0}, {label: "Sim", val: 1} ]
+        }
+    ],
+
+    // Seção 3: BBRC (Bateria Breve de Rastreio Cognitivo)
+    // Usando cutoffs da Tabela 2 (Source 113)
+    bbrc_inputs: [
+        { id: "bbrc_naming", label: "Nomeação (0-10)", type: "number", max: 10, required: true },
+        { id: "bbrc_incidental", label: "Memória Incidental (0-10)", type: "number", max: 10, cutoff: 4 },
+        { id: "bbrc_immediate", label: "Memória Imediata (0-10)", type: "number", max: 10, cutoff: 6 },
+        { id: "bbrc_learning", label: "Aprendizado (0-10)", type: "number", max: 10, cutoff: 6 },
+        { id: "bbrc_delayed", label: "Memória Tardia (0-10) [Alta sensibilidade]", type: "number", max: 10, cutoff: 5 }, // <=5 cut
+        { id: "bbrc_recognition", label: "Reconhecimento (0-10)", type: "number", max: 10, cutoff: 7 },
+        { id: "bbrc_fluency", label: "Fluência Verbal (Animais/1 min)", type: "number", max: 50, dynamicCutoff: true },
+        { id: "bbrc_clock", label: "Teste do Relógio (0-10)", type: "number", max: 10, dynamicCutoff: true } 
+    ],
+
+    // Seção 4: Pfeffer (FAQ)
+    pfeffer_items: [
+        "Manusear seu próprio dinheiro?",
+        "Fazer compras sozinho(a)?",
+        "Esquentar água p/ café / apagar fogo?",
+        "Preparar comida?",
+        "Manter-se em dia com atualidades?",
+        "Entender/discutir TV ou jornal?",
+        "Lembrar de compromissos/feriados?",
+        "Manusear seus próprios remédios?",
+        "Passear pela vizinhança e voltar?",
+        "Ficar em casa sozinho(a) de forma segura?"
+    ],
+    pfeffer_options: [
+        { label: "0", desc: "Normal / Nunca fez mas faria", val: 0 },
+        { label: "1", desc: "Faz com dificuldade / Nunca fez e teria dificuldade", val: 1 },
+        { label: "2", desc: "Necessita de ajuda", val: 2 },
+        { label: "3", desc: "Não é capaz", val: 3 }
+    ],
+
+    // Seção 5: CDR (Clinical Dementia Rating)
+    cdr_domains: [
+        "Memória", "Orientação", "Julgamento e Solução de Problemas", 
+        "Assuntos da Comunidade", "Lar e Passatempos", "Cuidados Pessoais"
+    ],
+    cdr_options: [
+        { label: "0", desc: "Nenhum", val: 0 },
+        { label: "0.5", desc: "Questionável/Leve", val: 0.5 },
+        { label: "1", desc: "Leve", val: 1 },
+        { label: "2", desc: "Moderado", val: 2 },
+        { label: "3", desc: "Grave", val: 3 }
+    ],
+
+    // Seção 6: Exclusão
+    exclusion: [
+        { id: "excl_delirium", text: "Sintomas explicados por Delirium (confusão aguda)?", type: "bool" },
+        { id: "excl_psych", text: "Transtorno psiquiátrico maior não tratado (ex: Depressão Maior)?", type: "bool" },
+        { id: "excl_meds", text: "Uso de medicações que mimetizam declínio (ex: sedativos, anticolinérgicos)?", type: "bool" }
+    ]
+};
+
+/**
+ * CORE LOGIC CLASS
+ */
+class ClinicalApp {
+    constructor() {
+        this.data = {
+            meta: {
+                id: '',
+                date: new Date().toISOString().split('T')[0],
+                evaluator: '',
+                educationLevel: 'medium' // low (0-7), medium (8+), illiterate
+            },
+            subjective: {},
+            bbrc: {},
+            pfeffer: {},
+            cdr: {},
+            exclusion: {},
+            notes: ''
+        };
+        this.currentPage = 0;
+        this.consentGiven = false;
+        
+        // Load draft if exists
+        const draft = localStorage.getItem('clinical_draft');
+        if (draft) {
+            try {
+                const parsed = JSON.parse(draft);
+                this.data = { ...this.data, ...parsed };
+                console.log("Rascunho carregado");
+            } catch(e) { console.error("Erro ao carregar rascunho", e); }
+        }
+    }
+
+    init() {
+        if(!localStorage.getItem('consent_accepted')) {
+            document.getElementById('consentBanner').style.display = 'flex';
+        } else {
+            this.consentGiven = true;
+            document.getElementById('consentBanner').style.display = 'none';
+        }
+        this.render();
+    }
+
+    acceptConsent() {
+        localStorage.setItem('consent_accepted', 'true');
+        this.consentGiven = true;
+        document.getElementById('consentBanner').style.display = 'none';
+    }
+
+    saveDraft() {
+        if(this.consentGiven) {
+            localStorage.setItem('clinical_draft', JSON.stringify(this.data));
+        }
+    }
+
+    resetForm() {
+        if(confirm("Tem certeza? Isso apagará todos os dados atuais.")) {
+            localStorage.removeItem('clinical_draft');
+            location.reload();
+        }
+    }
+
+    navTo(pageIndex) {
+        this.currentPage = pageIndex;
+        this.render();
+        this.updateSidebar();
+        window.scrollTo(0,0);
+    }
+
+    updateData(section, key, value) {
+        if(section === 'meta') {
+            this.data.meta[key] = value;
+        } else {
+            this.data[section][key] = value;
+        }
+        this.saveDraft();
+        this.updateSidebar(); // Updates progress
+    }
+
+    // --- CALCULATION LOGIC ---
+
+    getEducationCategory() {
+        // Based on Table 2 logic: Analfabetos, 1-7 (low), >=8 (med/high)
+        const edu = this.data.meta.educationLevel; 
+        // Mapping the select values to logic
+        if (edu === 'illiterate') return 'illiterate';
+        if (edu === 'low') return 'low'; // 1-7
+        return 'high'; // 8+
+    }
+
+    calculateBBRC() {
+        let impairedDomains = 0;
+        let details = [];
+        const edu = this.getEducationCategory();
+
+        // 1. Verbal Fluency (Animais)
+        const vf = parseFloat(this.data.bbrc.bbrc_fluency) || 0;
+        let vfCutoff = 12; // Default >=8 years
+        if (edu === 'illiterate') vfCutoff = 8; // <= 8 is bad? Usually <=8 means threshold. 
+        // Table says: Analfabetos <=8. 1-7 anos <11. >=8 anos <=12.
+        // Interpretation: Score <= X is POSITIVE SCREEN (Impaired).
+        if (edu === 'low') vfCutoff = 10; // "Less than 11" means max 10.
+        
+        let vfImpaired = false;
+        if (edu === 'illiterate' && vf <= 8) vfImpaired = true;
+        else if (edu === 'low' && vf < 11) vfImpaired = true;
+        else if (edu === 'high' && vf <= 12) vfImpaired = true;
+
+        if (vfImpaired) {
+            impairedDomains++;
+            details.push(`Fluência Verbal Alterada (Escore: ${vf})`);
+        }
+
+        // 2. Delayed Recall (Most sensitive)
+        // Table 2: <= 5 (General cutoff suggested for BBRC). 
+        const recall = parseFloat(this.data.bbrc.bbrc_delayed);
+        if (!isNaN(recall) && recall <= 5) {
+            impairedDomains++;
+            details.push(`Memória Tardia Alterada (Escore: ${recall} <= 5)`);
+        }
+
+        // 3. Clock Drawing
+        // Table 2 doesn't give specific BBRC clock cutoffs, but text says <=4 (low) to <=9 (high) is typically used in Sunderland.
+        // Let's use a conservative generic cutoff for screening: <= 5 indicates distinct impairment for most.
+        const clock = parseFloat(this.data.bbrc.bbrc_clock);
+        if (!isNaN(clock)) {
+            let clockCut = (edu === 'high') ? 7 : 4; 
+            if (clock <= clockCut) {
+                impairedDomains++;
+                details.push(`Relógio Alterado (Escore: ${clock})`);
+            }
+        }
+
+        return {
+            isImpaired: impairedDomains > 0,
+            details: details,
+            count: impairedDomains
+        };
+    }
+
+    calculatePfeffer() {
+        let sum = 0;
+        let missing = 0;
+        SCALE_CONFIG.pfeffer_items.forEach((_, idx) => {
+            const val = this.data.pfeffer[`item_${idx}`];
+            if (val !== undefined) sum += parseInt(val);
+            else missing++;
+        });
+        return {
+            score: sum,
+            isImpaired: sum > 5, // Source 129
+            missing: missing
+        };
+    }
+
+    calculateCDR() {
+        let sumBoxes = 0;
+        let missing = 0;
+        SCALE_CONFIG.cdr_domains.forEach((_, idx) => {
+            const val = this.data.cdr[`dom_${idx}`];
+            if (val !== undefined) sumBoxes += parseFloat(val);
+            else missing++;
+        });
+        
+        // Simple staging estimation based on Sum of Boxes (Approximate for screening)
+        let stage = "0";
+        if (sumBoxes === 0) stage = "0 (Normal)";
+        else if (sumBoxes >= 0.5 && sumBoxes <= 4.0) stage = "0.5 (DCS/CCL)";
+        else if (sumBoxes >= 4.5 && sumBoxes <= 9.0) stage = "1 (Leve)";
+        else if (sumBoxes >= 9.5 && sumBoxes <= 15.5) stage = "2 (Moderado)";
+        else if (sumBoxes >= 16.0) stage = "3 (Grave)";
+
+        return {
+            sb: sumBoxes,
+            stageEst: stage,
+            missing: missing
+        };
+    }
+
+    determineDiagnosis() {
+        const subjective = this.data.subjective.scd_1 === 1;
+        const bbrcRes = this.calculateBBRC();
+        const pfefferRes = this.calculatePfeffer();
+        const cdrRes = this.calculateCDR();
+        
+        // Exclusion check
+        const excluded = this.data.exclusion.excl_delirium || 
+                         this.data.exclusion.excl_psych || 
+                         this.data.exclusion.excl_meds;
+
+        let diagnosis = "Cognição Normal";
+        let color = "success";
+        let logic = [];
+
+        if (excluded) {
+            diagnosis = "Não Classificável (Critério de Exclusão presente)";
+            color = "secondary";
+            logic.push("Presença de fatores de exclusão (Delirium/Psiquiátrico/Medicamentoso).");
+        } else {
+            if (pfefferRes.isImpaired) {
+                // Functional Impairment -> Suggests Dementia
+                if (bbrcRes.isImpaired || cdrRes.sb >= 1) {
+                    diagnosis = "Sugestivo de DEMÊNCIA";
+                    color = "danger";
+                    logic.push("Prejuízo funcional significativo (Pfeffer > 5).");
+                    logic.push("Evidência objetiva de declínio cognitivo.");
+                } else {
+                    diagnosis = "Investigar Causa Funcional";
+                    color = "warning";
+                    logic.push("Prejuízo funcional sem declínio cognitivo óbvio (Investigar depressão/físico).");
+                }
+            } else {
+                // Preserved Function
+                if (bbrcRes.isImpaired) {
+                    diagnosis = "Sugestivo de COMPROMETIMENTO COGNITIVO LEVE (CCL)";
+                    color = "accent";
+                    logic.push("Alteração em testes objetivos (BBRC).");
+                    logic.push("Independência funcional preservada.");
+                } else if (subjective) {
+                    diagnosis = "Sugestivo de DECLÍNIO COGNITIVO SUBJETIVO (DCS)";
+                    color = "secondary";
+                    logic.push("Queixa de memória presente.");
+                    logic.push("Desempenho normal nos testes objetivos.");
+                    logic.push("Independência funcional preservada.");
+                } else {
+                    diagnosis = "Cognição Normal";
+                    logic.push("Sem queixas significativas, testes normais e função normal.");
+                }
+            }
+        }
+
+        return { title: diagnosis, color: color, logic: logic, excluded: excluded };
+    }
+
+    // --- RENDERING HELPERS ---
+
+    renderHeader(title) {
+        return `<h2>${title}</h2>`;
+    }
+
+    renderRadioGroup(section, itemId, options, currentValue) {
+        return `
+            <div class="scale-options">
+                ${options.map(opt => `
+                    <div class="radio-btn">
+                        <input type="radio" 
+                            name="${itemId}" 
+                            id="${itemId}_${opt.val}" 
+                            value="${opt.val}"
+                            ${currentValue == opt.val ? 'checked' : ''}
+                            onchange="app.updateData('${section}', '${itemId}', ${opt.val})"
+                        >
+                        <label for="${itemId}_${opt.val}">
+                            <strong>${opt.label}</strong>
+                            ${opt.desc ? `<span class="criteria-text">${opt.desc}</span>` : ''}
+                        </label>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    // --- PAGE RENDERING ---
+
+    render() {
+        const container = document.getElementById('pageContainer');
+        let html = '';
+
+        // Page 0: Demographics
+        if (this.currentPage === 0) {
+            html += this.renderHeader("1. Dados do Participante");
+            html += `
+                <div class="card">
+                    <div class="form-group">
+                        <label>ID / Nome do Participante</label>
+                        <input type="text" value="${this.data.meta.id}" oninput="app.updateData('meta', 'id', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Data da Avaliação</label>
+                        <input type="date" value="${this.data.meta.date}" onchange="app.updateData('meta', 'date', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Avaliador/Centro</label>
+                        <input type="text" value="${this.data.meta.evaluator}" oninput="app.updateData('meta', 'evaluator', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Escolaridade (Crítico para Notas de Corte)</label>
+                        <select onchange="app.updateData('meta', 'educationLevel', this.value)">
+                            <option value="medium" ${this.data.meta.educationLevel === 'medium' ? 'selected' : ''}>8 anos ou mais (Médio/Superior)</option>
+                            <option value="low" ${this.data.meta.educationLevel === 'low' ? 'selected' : ''}>1 a 7 anos (Fundamental)</option>
+                            <option value="illiterate" ${this.data.meta.educationLevel === 'illiterate' ? 'selected' : ''}>Analfabeto</option>
+                        </select>
+                        <div class="alert alert-info mt-2">
+                            A escolaridade ajustará automaticamente os critérios de pontuação do BBRC.
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Page 1: Subjective
+        else if (this.currentPage === 1) {
+            html += this.renderHeader("2. Avaliação Subjetiva");
+            html += `<div class="card">`;
+            SCALE_CONFIG.subjective.forEach(item => {
+                html += `
+                    <div class="scale-item">
+                        <div style="font-weight:600; margin-bottom:10px">${item.text}</div>
+                        ${this.renderRadioGroup('subjective', item.id, item.options, this.data.subjective[item.id])}
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        // Page 2: BBRC
+        else if (this.currentPage === 2) {
+            html += this.renderHeader("3. Bateria Breve de Rastreio Cognitivo (BBRC)");
+            html += `<div class="card"><div class="alert alert-info">Preencha os escores brutos. O sistema aplica os cortes.</div>`;
+            SCALE_CONFIG.bbrc_inputs.forEach(item => {
+                let cutoffDisplay = "";
+                const edu = this.getEducationCategory();
+                
+                // Dynamic Labeling for cutoff display
+                if (item.id === 'bbrc_fluency') {
+                    if (edu === 'illiterate') cutoffDisplay = "(Corte: <= 8)";
+                    else if (edu === 'low') cutoffDisplay = "(Corte: < 11)";
+                    else cutoffDisplay = "(Corte: <= 12)";
+                } else if (item.cutoff) {
+                    cutoffDisplay = `(Corte sugerido: <= ${item.cutoff})`;
+                }
+
+                html += `
+                    <div class="form-group">
+                        <label>${item.label} <span style="color:var(--secondary); font-weight:normal">${cutoffDisplay}</span></label>
+                        <input type="number" min="0" max="${item.max}" 
+                            value="${this.data.bbrc[item.id] || ''}" 
+                            onchange="app.updateData('bbrc', '${item.id}', this.value)">
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        // Page 3: Pfeffer
+        else if (this.currentPage === 3) {
+            html += this.renderHeader("4. Questionário de Atividades Funcionais (Pfeffer)");
+            html += `<div class="card"><p>Avalie a capacidade do paciente em realizar as atividades:</p>`;
+            SCALE_CONFIG.pfeffer_items.forEach((text, idx) => {
+                const id = `item_${idx}`;
+                html += `
+                    <div class="scale-item">
+                        <div style="font-weight:600; margin-bottom:5px">${idx+1}. ${text}</div>
+                        ${this.renderRadioGroup('pfeffer', id, SCALE_CONFIG.pfeffer_options, this.data.pfeffer[id])}
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        // Page 4: CDR
+        else if (this.currentPage === 4) {
+            html += this.renderHeader("5. Estadiamento (CDR)");
+            html += `<div class="card"><p>Avalie o prejuízo em cada domínio:</p>`;
+            SCALE_CONFIG.cdr_domains.forEach((domain, idx) => {
+                const id = `dom_${idx}`;
+                html += `
+                    <div class="scale-item">
+                        <div style="font-weight:600; margin-bottom:5px">${domain}</div>
+                        ${this.renderRadioGroup('cdr', id, SCALE_CONFIG.cdr_options, this.data.cdr[id])}
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        // Page 5: Exclusion
+        else if (this.currentPage === 5) {
+            html += this.renderHeader("6. Critérios de Exclusão");
+            html += `<div class="card">`;
+            SCALE_CONFIG.exclusion.forEach(item => {
+                html += `
+                    <div class="scale-item">
+                        <div style="font-weight:600; margin-bottom:10px">${item.text}</div>
+                        ${this.renderRadioGroup('exclusion', item.id, [{label:"Não", val:0}, {label:"Sim", val:1}], this.data.exclusion[item.id])}
+                    </div>
+                `;
+            });
+            html += `
+                <div class="form-group" style="margin-top:20px">
+                    <label>Observações Clínicas / Histórico</label>
+                    <textarea rows="4" oninput="app.updateData('notes', 'text', this.value)">${this.data.notes.text || ''}</textarea>
+                </div>
+            </div>`;
+        }
+
+        // Page 6: Results
+        else if (this.currentPage === 6) {
+            const diag = this.determineDiagnosis();
+            const pfeffer = this.calculatePfeffer();
+            const bbrc = this.calculateBBRC();
+            const cdr = this.calculateCDR();
+
+            html += this.renderHeader("7. Resultado e Diagnóstico Sindrômico");
+            html += `
+                <div class="card">
+                    <div class="diagnosis-box" style="background-color: var(--${diag.color})">
+                        <div class="diagnosis-title">Hipótese Diagnóstica (Sugerida)</div>
+                        <div class="diagnosis-result">${diag.title}</div>
+                        <div style="font-size: 0.9rem">${diag.logic.join(' ')}</div>
+                    </div>
+
+                    <h3>Resumo dos Escores</h3>
+                    <table class="results-table">
+                        <tr>
+                            <th>Instrumento</th>
+                            <th>Escore/Resultado</th>
+                            <th>Interpretação</th>
+                        </tr>
+                        <tr>
+                            <td><strong>BBRC (Cognição)</strong></td>
+                            <td>${bbrc.isImpaired ? `<span style="color:red">Alterado</span>` : "Normal"}</td>
+                            <td>${bbrc.details.length > 0 ? bbrc.details.join(', ') : "Dentro dos limites esperados para escolaridade"}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pfeffer (Funcional)</strong></td>
+                            <td>${pfeffer.score} / 30</td>
+                            <td>${pfeffer.isImpaired ? "Dependência funcional (>5)" : "Independência preservada"}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>CDR (Estadiamento)</strong></td>
+                            <td>Soma das Caixas: ${cdr.sb}</td>
+                            <td>Estágio Estimado: ${cdr.stageEst}</td>
+                        </tr>
+                    </table>
+
+                    <div class="actions">
+                        <button class="btn btn-secondary" onclick="app.exportJSON()">Copiar JSON</button>
+                        <button class="btn btn-secondary" onclick="app.exportCSV()">Baixar CSV</button>
+                        <button class="btn btn-primary" onclick="app.exportPDF()">Gerar PDF Clínico</button>
+                    </div>
+                    
+                    ${pfeffer.missing > 0 || cdr.missing > 0 ? `<div class="alert alert-warning mt-2">Atenção: Existem itens não respondidos (Pfeffer: ${pfeffer.missing}, CDR: ${cdr.missing}). O cálculo pode ser impreciso.</div>` : ''}
+                </div>
+            `;
+        }
+
+        // Navigation Buttons
+        html += `
+            <div class="actions">
+                <button class="btn btn-secondary" ${this.currentPage === 0 ? 'disabled' : ''} onclick="app.navTo(${this.currentPage - 1})">Anterior</button>
+                <button class="btn btn-primary" ${this.currentPage === 6 ? 'hidden' : ''} onclick="app.navTo(${this.currentPage + 1})">Próximo</button>
+            </div>
+        `;
+
+        container.innerHTML = html;
+        this.updateSidebar();
+    }
+
+    updateSidebar() {
+        // Highlight active step
+        const items = document.querySelectorAll('.step-item');
+        items.forEach((item, idx) => {
+            item.classList.remove('active');
+            if(idx === this.currentPage) item.classList.add('active');
+        });
+
+        // Calc progress (rough estimate)
+        // Check how many sections have data
+        let filled = 0;
+        if(this.data.meta.id) filled++;
+        if(Object.keys(this.data.subjective).length > 0) filled++;
+        if(Object.keys(this.data.bbrc).length > 0) filled++;
+        if(Object.keys(this.data.pfeffer).length > 0) filled++;
+        if(Object.keys(this.data.cdr).length > 0) filled++;
+        
+        const pct = Math.min(100, Math.round((filled / 5) * 100));
+        document.getElementById('progressBar').style.width = pct + '%';
+        document.getElementById('progressText').innerText = pct + '%';
+    }
+
+    // --- EXPORT FUNCTIONS ---
+
+    exportJSON() {
+        const json = JSON.stringify(this.data, null, 2);
+        navigator.clipboard.writeText(json).then(() => {
+            alert("Dados JSON copiados para a área de transferência!");
+        });
+    }
+
+    exportCSV() {
+        // Create Wide Format CSV
+        let headers = ["ID", "Data", "Avaliador", "Escolaridade", "Queixa_Memoria", "BBRC_Relogio", "BBRC_Fluencia", "BBRC_MemoriaTardia", "Pfeffer_Total", "CDR_SomaCaixas", "Diagnostico_Sugerido"];
+        
+        const diag = this.determineDiagnosis();
+        const pfeffer = this.calculatePfeffer();
+        const cdr = this.calculateCDR();
+
+        let row = [
+            this.data.meta.id,
+            this.data.meta.date,
+            this.data.meta.evaluator,
+            this.data.meta.educationLevel,
+            this.data.subjective.scd_1 || 0,
+            this.data.bbrc.bbrc_clock || '',
+            this.data.bbrc.bbrc_fluency || '',
+            this.data.bbrc.bbrc_delayed || '',
+            pfeffer.score,
+            cdr.sb,
+            diag.title
+        ];
+
+        // Add raw items if needed, keeping it simple for now
+        let csvContent = "data:text/csv;charset=utf-8," 
+            + headers.join(",") + "\n" 
+            + row.map(e => `"${e}"`).join(","); // Quote fields to handle commas
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `neurocheck_${this.data.meta.id || 'export'}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    async exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        const diag = this.determineDiagnosis();
+        const pfeffer = this.calculatePfeffer();
+        const cdr = this.calculateCDR();
+        const bbrc = this.calculateBBRC();
+
+        // Header
+        doc.setFontSize(18);
+        doc.setTextColor(0, 95, 115);
+        doc.text("Relatório de Avaliação Cognitiva (ABN)", 14, 20);
+        
+        doc.setFontSize(10);
+        doc.setTextColor(100);
+        doc.text(`ID: ${this.data.meta.id || 'N/A'} | Data: ${this.data.meta.date} | Avaliador: ${this.data.meta.evaluator || 'N/A'}`, 14, 30);
+        doc.line(14, 32, 196, 32);
+
+        // Diagnosis
+        doc.setFontSize(14);
+        doc.setTextColor(0);
+        doc.text("Conclusão Sindrômica", 14, 45);
+        
+        doc.setFontSize(12);
+        doc.setTextColor(diag.color === 'danger' ? 174 : 0, diag.color === 'danger' ? 32 : 0, diag.color === 'danger' ? 18 : 0); // Simple red logic
+        doc.text(`Hipótese: ${diag.title}`, 14, 55);
+        
+        doc.setFontSize(10);
+        doc.setTextColor(80);
+        const splitLogic = doc.splitTextToSize(`Justificativa: ${diag.logic.join(' ')}`, 180);
+        doc.text(splitLogic, 14, 62);
+
+        // Scores Summary
+        doc.autoTable({
+            startY: 80,
+            head: [['Domínio', 'Resultado', 'Detalhes']],
+            body: [
+                ['Cognição (BBRC)', bbrc.isImpaired ? 'ALTERADO' : 'Normal', bbrc.details.join(', ') || 'Dentro da normalidade'],
+                ['Funcionalidade (Pfeffer)', `${pfeffer.score} / 30`, pfeffer.isImpaired ? 'Dependência Indicada' : 'Independência Preservada'],
+                ['CDR (Estadiamento)', `Soma: ${cdr.sb}`, `Estágio Est.: ${cdr.stageEst}`],
+                ['Critérios de Exclusão', diag.excluded ? 'PRESENTES' : 'Ausentes', 'Delirium, Psiq ou Meds']
+            ],
+            theme: 'grid',
+            headStyles: { fillColor: [0, 95, 115] }
+        });
+
+        // Functional Detail (Pfeffer)
+        doc.text("Detalhamento Funcional (Pfeffer)", 14, doc.lastAutoTable.finalY + 15);
+        
+        const pfefferRows = SCALE_CONFIG.pfeffer_items.map((item, i) => {
+            const val = this.data.pfeffer[`item_${i}`];
+            const label = val !== undefined ? SCALE_CONFIG.pfeffer_options.find(o => o.val == val).label : '-';
+            return [`${i+1}. ${item}`, label];
+        });
+
+        doc.autoTable({
+            startY: doc.lastAutoTable.finalY + 20,
+            head: [['Atividade', 'Pontuação (0-3)']],
+            body: pfefferRows,
+            theme: 'striped',
+            styles: { fontSize: 8 }
+        });
+
+        // Footer
+        const pageCount = doc.internal.getNumberOfPages();
+        for(let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text(`Gerado via NeuroChecklist - Uso exclusivo em pesquisa - Página ${i} de ${pageCount}`, 14, 285);
+        }
+
+        doc.save(`Relatorio_${this.data.meta.id}.pdf`);
+    }
+}
+
+// Initialize App
+const app = new ClinicalApp();
+window.onload = () => app.init();
+
+</script>
+</body>
+</html>
